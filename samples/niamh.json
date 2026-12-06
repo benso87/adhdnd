@@ -1,0 +1,79 @@
+{
+  "format": "adhdnd-character",
+  "version": 1,
+  "character": {
+    "name": "Niamh Líadin",
+    "subtitle": "Elf (Drow) Druid 6 · Circle of the Moon · Warden · Hermit",
+    "hpMax": 45,
+    "stats": [
+      { "label": "AC", "value": "17" },
+      { "label": "Speed", "value": "30ft" },
+      { "label": "Prof", "value": "+3" },
+      { "label": "Spell DC", "value": "14" },
+      { "label": "Spell Atk", "value": "+6" },
+      { "label": "Pass. Perc", "value": "21" },
+      { "label": "Darkvision", "value": "120ft" }
+    ],
+    "spellSlots": [4, 3, 3, 0, 0, 0, 0, 0, 0],
+    "resources": [
+      { "id": "wild", "name": "Wild Shape", "max": 3, "shortRest": "one" }
+    ],
+    "attacks": [
+      { "name": "Starry Wisp", "hit": "+6", "range": "60 ft", "dmg": "2d8 radiant", "note": "V,S. Target sheds dim light 5ft, lit until end of your next turn." },
+      { "name": "Thorn Whip", "hit": "+6", "range": "30 ft", "dmg": "2d6 piercing", "note": "V,S. Pulls target up to 10ft toward you." },
+      { "name": "Shillelagh (staff)", "hit": "+6", "range": "melee", "dmg": "1d10+3 bludgeoning", "note": "V,S,M. Uses WIS for attack & damage, 1 min." },
+      { "name": "Quarterstaff", "hit": "+3", "range": "melee", "dmg": "1d6 bludgeoning", "note": "Versatile." },
+      { "name": "Crossbow, Light", "hit": "+4", "range": "80/320 ft", "dmg": "1d8+2 piercing", "note": "Ammo. Loading, two-handed." },
+      { "name": "Unarmed Strike", "hit": "+3", "range": "melee", "dmg": "1 bludgeoning", "note": "" }
+    ],
+    "spells": [
+      { "name": "Thunderclap", "level": 0, "time": "1 Action", "range": "Self/5ft", "comp": "S", "dur": "Instant", "always": true },
+      { "name": "Mending", "level": 0, "time": "1 min", "range": "Touch", "comp": "V,S,M", "dur": "Instant", "always": true },
+      { "name": "Guidance", "level": 0, "time": "1 Action", "range": "Touch", "comp": "V,S", "dur": "Conc, 1 min", "always": true },
+      { "name": "Dancing Lights", "level": 0, "time": "1 Action", "range": "120 ft", "comp": "V,S,M", "dur": "Conc, 1 min", "always": true },
+      { "name": "Shillelagh", "level": 0, "time": "1 Bonus Action", "range": "Self", "comp": "V,S,M", "dur": "1 min", "always": true },
+      { "name": "Cure Wounds", "level": 1, "time": "1 Action", "range": "Touch", "comp": "V,S", "dur": "Instant", "always": true },
+      { "name": "Speak with Animals", "level": 1, "time": "1 Action", "range": "Self", "comp": "V,S", "dur": "10 min", "note": "Ritual.", "always": true },
+      { "name": "Moonbeam", "level": 2, "time": "1 Action", "range": "120ft/5ft cyl", "comp": "V,S,M", "dur": "Conc, 1 min", "save": "CON 14", "always": true },
+      { "name": "Conjure Animals", "level": 3, "time": "1 Action", "range": "60 ft", "comp": "V,S,M", "dur": "Conc, 1 hr", "always": true },
+
+      { "name": "Healing Word", "level": 1, "time": "1 Bonus Action", "range": "60 ft", "comp": "V", "dur": "Instant", "summary": "bonus action, 60ft, heal" },
+      { "name": "Absorb Elements", "level": 1, "time": "1 Reaction", "range": "Self", "comp": "S", "dur": "1 round", "summary": "reaction, resist + retaliate" },
+      { "name": "Entangle", "level": 1, "time": "1 Action", "range": "90ft/20ft sq", "comp": "V,S", "dur": "Conc, 1 min", "save": "STR 14", "summary": "90ft square, restrain" },
+      { "name": "Ice Knife", "level": 1, "time": "1 Action", "range": "60ft/5ft sphere", "comp": "S,M", "dur": "Instant", "save": "DEX 14 / +6 Atk", "summary": "60ft, atk + AoE cold" },
+      { "name": "Faerie Fire", "level": 1, "time": "1 Action", "range": "60ft/20ft cube", "comp": "V", "dur": "Conc, 1 min", "save": "DEX 14", "summary": "60ft cube, outline foes" },
+      { "name": "Goodberry", "level": 1, "time": "1 Action", "range": "Self", "comp": "V,S,M", "dur": "Instant", "summary": "food/minor healing" },
+      { "name": "Longstrider", "level": 1, "time": "1 Bonus Action", "range": "Touch", "comp": "V,S,M", "dur": "1 hr", "summary": "bonus action, +10ft speed" },
+      { "name": "Fog Cloud", "level": 1, "time": "1 Action", "range": "120ft/20ft", "comp": "V,S", "dur": "Conc, 1 hr", "summary": "120ft, obscure area" },
+      { "name": "Animal Friendship", "level": 1, "time": "1 Action", "range": "30 ft", "comp": "V,S,M", "dur": "24 hr", "save": "WIS 14", "summary": "charm a beast" },
+      { "name": "Flame Blade", "level": 2, "time": "1 Bonus Action", "range": "Self", "comp": "V,S,M", "dur": "Conc, 10 min", "save": "+6 Atk", "summary": "bonus action, fire melee weapon" },
+      { "name": "Healing Spirit", "level": 2, "time": "1 Bonus Action", "range": "60ft/5ft cube", "comp": "V,S", "dur": "Conc, 1 min", "summary": "bonus action, repeat heal zone" },
+      { "name": "Spike Growth", "level": 2, "time": "1 Action", "range": "150ft/20ft", "comp": "V,S,M", "dur": "Conc, 10 min", "summary": "150ft, hazard terrain" },
+      { "name": "Hold Person", "level": 2, "time": "1 Action", "range": "60 ft", "comp": "V,S,M", "dur": "Conc, 1 min", "save": "WIS 14", "summary": "60ft, paralyze (WIS save)" },
+      { "name": "Enhance Ability", "level": 2, "time": "1 Action", "range": "Touch", "comp": "V,S,M", "dur": "Conc, 1 hr", "summary": "buff an ability check" },
+      { "name": "Barkskin", "level": 2, "time": "1 Action", "range": "Touch", "comp": "V,S,M", "dur": "Conc, 1 hr", "summary": "self/touch, AC floor 16" },
+      { "name": "Warding Wind", "level": 2, "time": "1 Action", "range": "Self", "comp": "V", "dur": "Conc, 10 min", "summary": "self, area wind/deafen" },
+      { "name": "Call Lightning", "level": 3, "time": "1 Action", "range": "120ft", "comp": "V,S", "dur": "Conc, 10 min", "save": "DEX 14", "summary": "concentration, repeat bolt" },
+      { "name": "Erupting Earth", "level": 3, "time": "1 Action", "range": "120ft/20ft cube", "comp": "V,S,M", "dur": "Instant", "save": "DEX 14", "summary": "120ft, AoE piercing + difficult terrain" },
+      { "name": "Sleet Storm", "level": 3, "time": "1 Action", "range": "150ft/40ft cyl", "comp": "V,S,M", "dur": "Conc, 1 min", "save": "DEX 14", "summary": "150ft, prone + obscure" },
+      { "name": "Wind Wall", "level": 3, "time": "1 Action", "range": "120 ft", "comp": "V,S,M", "dur": "Conc, 1 min", "save": "STR 14", "summary": "120ft, block projectiles" },
+      { "name": "Plant Growth", "level": 3, "time": "1 Action / 8hrs", "range": "150ft", "comp": "V,S", "dur": "Instant", "summary": "150ft, difficult terrain" },
+      { "name": "Protection from Energy", "level": 3, "time": "1 Action", "range": "Touch", "comp": "V,S", "dur": "Conc, 1 hr", "summary": "resist an energy type" }
+    ],
+    "features": [
+      { "name": "Circle Forms (swap shape)", "type": "bonus", "desc": "While already shape-shifted, change into a different known beast form — no charge cost." },
+      { "name": "Opportunity Attack", "type": "reaction", "desc": "Trigger: hostile leaves your reach." },
+      { "name": "Reactive Spell (War Caster)", "type": "reaction", "desc": "Cast a prepared 1-action, single-target spell at a creature leaving your reach, instead of an opportunity attack." }
+    ],
+    "transform": {
+      "enabled": true,
+      "name": "Wild Shape",
+      "resourceId": "wild",
+      "tempHp": 18,
+      "desc": "Max CR 2. Lasts 3 hrs, or dismiss as a bonus action. Gain 18 temp HP. AC 16 if higher than beast's. Add WIS +3 to CON saves. Attacks can deal radiant instead of normal damage. Can't cast spells while shifted.",
+      "banner": "can't cast spells, no somatic/verbal needed for Circle Forms. Add WIS mod (+3) to CON saves. AC 16 if higher than beast's. Attacks can deal radiant instead of normal damage."
+    },
+    "forms": [],
+    "reference": "**Resistances:** Damage from Spells* | **Immune:** Magical Sleep\n**Elf traits:** Darkvision 120ft, Fey Ancestry (adv. vs Charmed), Trance (4hr rest)\n**War Caster:** Adv. on CON saves to maintain concentration; can cast with hands full; Reactive Spell — when a creature leaves your reach, cast a 1-action, single-target spell at it instead of an opportunity attack.\n**Healer feat:** Utilize a Healer's Kit within 5ft — target spends a Hit Die, regains that roll +3 HP. Reroll 1s (Healing Rerolls) on this and on healing spells.\n**Magic Initiate (Druid):** Cure Wounds usable once free without a slot, recharges on Long Rest.\n**Wild Resurgence:** no Wild Shape left? Once per turn, expend a spell slot (no action) to regain 1 use. 1/Long Rest you can instead expend a Wild Shape use (no action) to regain a level-1 slot."
+  }
+}
