@@ -215,7 +215,7 @@ function showWelcome() {
   app.innerHTML = `
     <header class="brand">
       <h1>ADHD&amp;D</h1>
-      <div class="sub">A combat dashboard for your D&amp;D character: what you can do on your turn, and what you have left.</div>
+      <div class="sub">A combat dashboard for people who can't keep track of everything.</div>
     </header>
     ${current ? `<p><button class="linkbtn" id="backBtn">← Back to ${esc(current.character.name)}</button></p>` : ''}
     ${legacy ? `<div class="msg">We found saved progress for Niamh from the earlier version of this site.
