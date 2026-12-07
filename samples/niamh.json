@@ -5,10 +5,12 @@
     "name": "Niamh Líadin",
     "subtitle": "Elf (Drow) Druid 6 · Circle of the Moon · Warden · Hermit",
     "hpMax": 45,
+    "abilities": { "STR": "10", "DEX": "13", "CON": "15", "INT": "12", "WIS": "17", "CHA": "9" },
     "stats": [
       { "label": "AC", "value": "17" },
       { "label": "Speed", "value": "30ft" },
       { "label": "Prof", "value": "+3" },
+      { "label": "Initiative", "value": "+1" },
       { "label": "Spell DC", "value": "14" },
       { "label": "Spell Atk", "value": "+6" },
       { "label": "Pass. Perc", "value": "21" },

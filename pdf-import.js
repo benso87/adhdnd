@@ -82,7 +82,10 @@ export function characterFromPdfFields(fields) {
   let filled = 0;
   for (const [k, v] of Object.entries(fields)) {
     if (typeof v === 'string' && v.trim()) filled++;
-    byNorm.set(norm(k), v);
+    // Some sheets repeat a field name in another case (D&D Beyond has blank "SpellName0" beside
+    // "spellName0"), so a blank duplicate must not replace a filled one.
+    const n = norm(k), prev = byNorm.get(n);
+    if (prev === undefined || prev === '' || prev === false) byNorm.set(n, v);
   }
   const text = key => {
     const v = byNorm.get(key);
@@ -96,13 +99,17 @@ export function characterFromPdfFields(fields) {
 
   const stats = [
     ['AC', first('ac', 'armorclass')],
-    ['Speed', first('speed')],
+    // "30 ft. (Walking)" -> "30ft"
+    ['Speed', first('speed').replace(/\s*\([^)]*\)/g, '').replace(/\s*ft\.?/gi, 'ft').trim()],
     ['Prof', first('profbonus', 'proficiencybonus')],
     ['Initiative', first('initiative', 'init')],
     ['Spell DC', first('spellsavedc2', 'spellsavedc', 'spellsavedc0')],
     ['Spell Atk', first('spellatkbonus2', 'spellatkbonus', 'spellatkbonus0')],
     ['Pass. Perc', first('passive', 'passive1', 'passiveperception')],
   ].map(([label, value]) => ({ label, value }));
+
+  // Ability scores: "STR" .. "CHA" on both the official sheet and D&D Beyond's export.
+  const abilities = Object.fromEntries(['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].map(k => [k, first(k.toLowerCase())]));
 
   // Weapons: "Wpn Name", "Wpn Name 2", ... with "Wpn1 AtkBonus", "Wpn1 Damage", ...
   const attacks = [];
@@ -125,29 +132,40 @@ export function characterFromPdfFields(fields) {
     const name = text(key);
     if (name) spells.push({ name, level, time: '', range: '', comp: '', dur: '', save: '', summary: '', note: '', always: level === 0 });
   }
-  // D&D Beyond export: spellName0, spellCastingTime0, ... with spellHeaderN rows naming the level.
-  const ddbIdx = [...byNorm.keys()].map(k => /^spellname(\d+)$/.exec(k)).filter(Boolean).map(m => Number(m[1])).sort((a, b) => a - b);
-  if (ddbIdx.length) {
-    const headers = [...byNorm.keys()]
-      .map(k => /^spellheader(\d+)$/.exec(k)).filter(Boolean)
-      .map(m => ({ i: Number(m[1]), level: levelFromHeader(text(m[0])) }))
-      .filter(h => h.level != null).sort((a, b) => a.i - b.i);
-    for (const i of ddbIdx) {
-      const name = text(`spellname${i}`);
-      if (!name) continue;
-      const header = headers.filter(h => h.i <= i).pop();
-      const level = header ? header.level : 1;
-      spells.push({
-        name, level,
-        time: castingTime(text(`spellcastingtime${i}`)),
-        range: text(`spellrange${i}`),
-        comp: text(`spellcomponents${i}`),
-        dur: text(`spellduration${i}`),
-        save: text(`spellsavehit${i}`),
-        summary: '', note: text(`spellnotes${i}`),
-        always: level === 0,
-      });
+  // D&D Beyond export: spellName0, spellCastingTime0, ... The level headers ("=== 1st LEVEL ===",
+  // with "4 Slots OOOO" beside them) are numbered separately from the spells, so walk the fields
+  // in page order and apply whichever header came last.
+  let level = null;
+  const seen = new Map();
+  for (const key of byNorm.keys()) {
+    const h = /^spellheader(\d+)$/.exec(key);
+    if (h) {
+      level = levelFromHeader(text(key));
+      const slots = parseInt(text(`spellslotheader${h[1]}`), 10);
+      if (level >= 1 && slots > 0) spellSlots[level - 1] = slots;
+      continue;
     }
+    const m = /^spellname(\d+)$/.exec(key);
+    if (!m || level == null) continue;
+    const i = m[1];
+    const ritual = /\[R\]$/.test(text(key));
+    const name = text(key).replace(/\s*\[R\]$/, '');
+    const always = level === 0 || text(`spellprepared${i}`) === 'P';
+    const dup = seen.get(`${level}:${name}`);
+    if (dup) { dup.always ||= always; continue; }
+    if (!name) continue;
+    const spell = {
+      name, level,
+      time: castingTime(text(`spellcastingtime${i}`)),
+      range: text(`spellrange${i}`),
+      comp: text(`spellcomponents${i}`),
+      dur: text(`spellduration${i}`),
+      save: text(`spellsavehit${i}`).replace(/^--$/, ''),
+      summary: '', note: (ritual ? 'Ritual. ' : '') + text(`spellnotes${i}`),
+      always,
+    };
+    seen.set(`${level}:${name}`, spell);
+    spells.push(spell);
   }
 
   const featureText = [...byNorm.keys()]
@@ -159,6 +177,7 @@ export function characterFromPdfFields(fields) {
     character: {
       name: first('charactername', 'charactername2', 'name'),
       subtitle: [race, classLevel, background].filter(Boolean).join(' · '),
+      abilities,
       hpMax: parseInt(first('hpmax', 'maxhp', 'hitpointmaximum'), 10) || 10,
       stats,
       spellSlots,

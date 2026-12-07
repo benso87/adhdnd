@@ -28,11 +28,15 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const pick = (o, keys) => Object.fromEntries(keys.map(k => [k, str(o?.[k])]));
 const slug = s => str(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+const ABILITIES = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
+const abilityMod = score => { const m = Math.floor((score - 10) / 2); return m >= 0 ? `+${m}` : `−${-m}`; };
+
 function blankCharacter() {
   return {
     name: '',
     subtitle: '',
     hpMax: 10,
+    abilities: Object.fromEntries(ABILITIES.map(a => [a, ''])),
     stats: ['AC', 'Speed', 'Prof', 'Initiative', 'Spell DC', 'Spell Atk', 'Pass. Perc'].map(label => ({ label, value: '' })),
     spellSlots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     resources: [], // { id, name, max, shortRest: 'none' | 'one' | 'full' }
@@ -52,6 +56,8 @@ function normalizeCharacter(raw) {
   c.name = str(r.name).trim();
   c.subtitle = str(r.subtitle).trim();
   c.hpMax = Math.max(1, toInt(r.hpMax, 10));
+  const ab = obj(r.abilities);
+  for (const a of ABILITIES) { const n = toInt(ab[a], NaN); c.abilities[a] = n >= 1 && n <= 30 ? String(n) : ''; }
   if (Array.isArray(r.stats)) c.stats = r.stats.map(s => pick(s, ['label', 'value'])).filter(s => s.label.trim());
   c.spellSlots = c.spellSlots.map((_, i) => Math.max(0, toInt(arr(r.spellSlots)[i], 0)));
   const ids = new Set();
@@ -356,6 +362,9 @@ const STEPS = [
         ${fld('Race · class · level', 'subtitle', d.subtitle, { cls: 'wide', placeholder: 'e.g. Elf Druid 6 · Circle of the Moon' })}
         ${fld('Max HP', 'hpMax', d.hpMax, { type: 'number', num: true, cls: 'small' })}
       </div>
+      <h3>Ability scores</h3>
+      <p class="refnote">The raw scores (e.g. 16). Modifiers are worked out for you. Leave blank to hide.</p>
+      <div class="fields">${ABILITIES.map(a => fld(a, `abilities.${a}`, d.abilities[a], { cls: 'small', placeholder: '10' })).join('')}</div>
       <h3>Quick stats</h3>
       <p class="refnote">Shown as chips at the top of your dashboard. Leave a value blank to hide it.</p>
       ${listRows('stats', d.stats, (s, i) => `
@@ -602,6 +611,12 @@ function trackerSet(key, v) {
   }
 }
 
+/** One row of equal-width stat boxes; on narrow screens it splits into two even rows. */
+function statRow(boxes, cls = '') {
+  if (!boxes.length) return '';
+  return `<div class="statbar ${cls}" style="--n:${boxes.length};--half:${Math.ceil(boxes.length / 2)}">${boxes.join('')}</div>`;
+}
+
 function showDashboard() {
   if (!current) return show(showWelcome);
   const c = current.character;
@@ -612,7 +627,8 @@ function showDashboard() {
   app.innerHTML = `
     <h1>${esc(c.name)}</h1>
     ${c.subtitle ? `<div class="sub">${esc(c.subtitle)}</div>` : '<div class="sub"></div>'}
-    <div class="statbar">${c.stats.filter(s => s.value.trim()).map(s => `<div class="stat">${esc(s.label)}<b>${esc(s.value)}</b></div>`).join('')}</div>
+    ${statRow(ABILITIES.filter(a => c.abilities[a]).map(a => `<div class="stat ability">${a}<b>${abilityMod(+c.abilities[a])}</b><small>${c.abilities[a]}</small></div>`), 'abilities')}
+    ${statRow(c.stats.filter(s => s.value.trim()).map(s => `<div class="stat">${esc(s.label)}<b>${esc(s.value)}</b></div>`))}
 
     <div class="resetbar">
       <button type="button" id="shortRestBtn">Short Rest</button>
