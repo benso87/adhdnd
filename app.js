@@ -730,7 +730,13 @@ function showDashboard() {
 
   const concToggle = $('#concToggle');
   if (concToggle) {
-    const flip = () => { current.state.conc = !current.state.conc; save(); updateTrackers(); };
+    const flip = () => {
+      const s = current.state;
+      s.conc = !s.conc;
+      if (!s.conc) s.concSpell = ''; // start fresh next time
+      save();
+      updateTrackers();
+    };
     concToggle.addEventListener('click', flip);
     concToggle.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
     $('#concSpell').addEventListener('change', e => { current.state.concSpell = e.target.value; save(); });
@@ -835,6 +841,7 @@ function updateTrackers() {
   if (sw) {
     sw.classList.toggle('on', s.conc);
     $('#concToggle').setAttribute('aria-checked', String(s.conc));
+    $('#concSpell').hidden = !s.conc;
     fillConcOptions();
   }
   $('#shapeBanner')?.classList.toggle('show', s.shifted);
