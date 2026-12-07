@@ -42,6 +42,13 @@ export async function readPdfFields(file) {
   return fields;
 }
 
+const SKILL_ABILITY = {
+  'Acrobatics': 'DEX', 'Animal Handling': 'WIS', 'Arcana': 'INT', 'Athletics': 'STR', 'Deception': 'CHA',
+  'History': 'INT', 'Insight': 'WIS', 'Intimidation': 'CHA', 'Investigation': 'INT', 'Medicine': 'WIS',
+  'Nature': 'INT', 'Perception': 'WIS', 'Performance': 'CHA', 'Persuasion': 'CHA', 'Religion': 'INT',
+  'Sleight of Hand': 'DEX', 'Stealth': 'DEX', 'Survival': 'WIS',
+};
+
 const norm = k => k.toLowerCase().replace(/[^a-z0-9]/g, '');
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
@@ -111,6 +118,45 @@ export function characterFromPdfFields(fields) {
   // Ability scores: "STR" .. "CHA" on both the official sheet and D&D Beyond's export.
   const abilities = Object.fromEntries(['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].map(k => [k, first(k.toLowerCase())]));
 
+  // Skills: D&D Beyond marks "<Skill>Prof" with P (proficient) or E (expertise). The official sheet
+  // has unlabeled checkboxes 23-40 in alphabetical order and no expertise box, so there (or when a
+  // sheet has neither) we compare the printed total with the ability modifier and Prof bonus.
+  const pb = parseInt(first('profbonus', 'proficiencybonus'), 10) || 0;
+  // Saving throws: "ST Strength" totals; D&D Beyond marks "StrProf" with a dot, the official sheet
+  // uses checkboxes 11 and 18-22. A bonus every save shares (Cloak of Protection) is the most common
+  // leftover once the modifier and proficiency are taken off.
+  const SAVE_NAMES = { STR: 'strength', DEX: 'dexterity', CON: 'constitution', INT: 'intelligence', WIS: 'wisdom', CHA: 'charisma' };
+  const SAVE_BOXES = { STR: 11, DEX: 18, CON: 19, INT: 20, WIS: 21, CHA: 22 };
+  const saves = {};
+  const leftovers = [];
+  for (const [ab, word] of Object.entries(SAVE_NAMES)) {
+    const marker = byNorm.get(`${ab.toLowerCase()}prof`);
+    const box = byNorm.get(`checkbox${SAVE_BOXES[ab]}`);
+    saves[ab] = typeof marker === 'string' ? marker.trim() !== '' : box === true;
+    const total = parseInt(first(`st${word}`), 10);
+    const score = parseInt(abilities[ab], 10);
+    if (Number.isFinite(total) && Number.isFinite(score)) leftovers.push(total - Math.floor((score - 10) / 2) - (saves[ab] ? pb : 0));
+  }
+  const counts = leftovers.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map());
+  const saveBonus = leftovers.length ? [...counts].sort((a, b) => b[1] - a[1])[0][0] : 0;
+
+  const skills = {};
+  Object.entries(SKILL_ABILITY).sort(([a], [b]) => a.localeCompare(b)).forEach(([name, ab], idx) => {
+    const key = norm(name);
+    const marker = byNorm.get(`${key}prof`);
+    const total = parseInt(first(key, key.slice(0, 6)), 10);
+    const score = parseInt(abilities[ab], 10);
+    const diff = Number.isFinite(total) && Number.isFinite(score) && pb ? total - Math.floor((score - 10) / 2) : null;
+    let lvl = '';
+    if (typeof marker === 'string') lvl = /^E/i.test(marker.trim()) ? 'expert' : /^P/i.test(marker.trim()) ? 'prof' : '';
+    else if (typeof byNorm.get(`checkbox${23 + idx}`) === 'boolean') {
+      if (byNorm.get(`checkbox${23 + idx}`)) lvl = diff === 2 * pb ? 'expert' : 'prof';
+    }
+    else if (diff === 2 * pb) lvl = 'expert';
+    else if (diff === pb) lvl = 'prof';
+    skills[name] = lvl;
+  });
+
   // Weapons: "Wpn Name", "Wpn Name 2", ... with "Wpn1 AtkBonus", "Wpn1 Damage", ...
   const attacks = [];
   for (const key of byNorm.keys()) {
@@ -178,6 +224,9 @@ export function characterFromPdfFields(fields) {
       name: first('charactername', 'charactername2', 'name'),
       subtitle: [race, classLevel, background].filter(Boolean).join(' · '),
       abilities,
+      skills,
+      saves,
+      saveBonus,
       hpMax: parseInt(first('hpmax', 'maxhp', 'hitpointmaximum'), 10) || 10,
       stats,
       spellSlots,

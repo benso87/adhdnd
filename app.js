@@ -29,7 +29,20 @@ const pick = (o, keys) => Object.fromEntries(keys.map(k => [k, str(o?.[k])]));
 const slug = s => str(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const ABILITIES = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
-const abilityMod = score => { const m = Math.floor((score - 10) / 2); return m >= 0 ? `+${m}` : `−${-m}`; };
+const modOf = score => Math.floor((score - 10) / 2);
+const signed = n => (n >= 0 ? `+${n}` : `−${-n}`);
+const abilityMod = score => signed(modOf(score));
+// 5.5e skills by ability.
+const SKILLS = {
+  STR: ['Athletics'],
+  DEX: ['Acrobatics', 'Sleight of Hand', 'Stealth'],
+  CON: [],
+  INT: ['Arcana', 'History', 'Investigation', 'Nature', 'Religion'],
+  WIS: ['Animal Handling', 'Insight', 'Medicine', 'Perception', 'Survival'],
+  CHA: ['Deception', 'Intimidation', 'Performance', 'Persuasion'],
+};
+const SKILL_NAMES = Object.values(SKILLS).flat();
+const SKILL_LEVELS = [['', 'Not proficient'], ['prof', 'Proficient'], ['expert', 'Expertise']];
 
 function blankCharacter() {
   return {
@@ -37,6 +50,9 @@ function blankCharacter() {
     subtitle: '',
     hpMax: 10,
     abilities: Object.fromEntries(ABILITIES.map(a => [a, ''])),
+    skills: Object.fromEntries(SKILL_NAMES.map(s => [s, ''])), // '' | 'prof' | 'expert'
+    saves: Object.fromEntries(ABILITIES.map(a => [a, false])), // saving throw proficiency
+    saveBonus: 0, // added to every save, e.g. Cloak of Protection
     stats: ['AC', 'Speed', 'Prof', 'Initiative', 'Spell DC', 'Spell Atk', 'Pass. Perc'].map(label => ({ label, value: '' })),
     spellSlots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     resources: [], // { id, name, max, shortRest: 'none' | 'one' | 'full' }
@@ -58,6 +74,11 @@ function normalizeCharacter(raw) {
   c.hpMax = Math.max(1, toInt(r.hpMax, 10));
   const ab = obj(r.abilities);
   for (const a of ABILITIES) { const n = toInt(ab[a], NaN); c.abilities[a] = n >= 1 && n <= 30 ? String(n) : ''; }
+  const sv = obj(r.saves);
+  for (const a of ABILITIES) c.saves[a] = !!sv[a];
+  c.saveBonus = toInt(r.saveBonus, 0);
+  const sk = obj(r.skills);
+  for (const s of SKILL_NAMES) c.skills[s] = SKILL_LEVELS.some(([v]) => v && v === sk[s]) ? sk[s] : '';
   if (Array.isArray(r.stats)) c.stats = r.stats.map(s => pick(s, ['label', 'value'])).filter(s => s.label.trim());
   c.spellSlots = c.spellSlots.map((_, i) => Math.max(0, toInt(arr(r.spellSlots)[i], 0)));
   const ids = new Set();
@@ -365,6 +386,13 @@ const STEPS = [
       <h3>Ability scores</h3>
       <p class="refnote">The raw scores (e.g. 16). Modifiers are worked out for you. Leave blank to hide.</p>
       <div class="fields">${ABILITIES.map(a => fld(a, `abilities.${a}`, d.abilities[a], { cls: 'small', placeholder: '10' })).join('')}</div>
+      <h3>Saving throws</h3>
+      <p class="refnote">Tick the saves you're proficient in. Bonus is added to every save (e.g. +1 from a Cloak of Protection).</p>
+      <div class="savegrid">${ABILITIES.map(a => fld(a, `saves.${a}`, d.saves[a], { type: 'checkbox' })).join('')}</div>
+      <div class="fields">${fld('Bonus to all saves', 'saveBonus', d.saveBonus, { cls: 'small', placeholder: '0' })}</div>
+      <h3>Skills</h3>
+      <p class="refnote">Tap an ability on your dashboard to see its skills. Modifiers use your ability scores and the Prof stat below.</p>
+      <div class="skillgrid">${SKILL_NAMES.map(s => fld(s, `skills.${s}`, d.skills[s], { options: SKILL_LEVELS })).join('')}</div>
       <h3>Quick stats</h3>
       <p class="refnote">Shown as chips at the top of your dashboard. Leave a value blank to hide it.</p>
       ${listRows('stats', d.stats, (s, i) => `
@@ -627,7 +655,8 @@ function showDashboard() {
   app.innerHTML = `
     <h1>${esc(c.name)}</h1>
     ${c.subtitle ? `<div class="sub">${esc(c.subtitle)}</div>` : '<div class="sub"></div>'}
-    ${statRow(ABILITIES.filter(a => c.abilities[a]).map(a => `<div class="stat ability">${a}<b>${abilityMod(+c.abilities[a])}</b><small>${c.abilities[a]}</small></div>`), 'abilities')}
+    ${statRow(ABILITIES.filter(a => c.abilities[a]).map(a => `<button type="button" class="stat ability" data-ability="${a}" aria-haspopup="dialog">${a}<b>${abilityMod(+c.abilities[a])}</b><small>${c.abilities[a]}</small></button>`), 'abilities')}
+    <dialog id="skillDialog" class="skilldlg"></dialog>
     ${statRow(c.stats.filter(s => s.value.trim()).map(s => `<div class="stat">${esc(s.label)}<b>${esc(s.value)}</b></div>`))}
 
     <div class="resetbar">
@@ -652,7 +681,7 @@ function showDashboard() {
           <div class="switch" id="concSwitch"></div>
           <span>Concentrating</span>
         </div>
-        <input class="concinput" id="concSpell" placeholder="on which spell?" aria-label="Concentrating on which spell">
+        <select class="concinput" id="concSpell" aria-label="Concentrating on which spell"></select>
       </div>` : ''}
     </div>
 
@@ -704,7 +733,7 @@ function showDashboard() {
     const flip = () => { current.state.conc = !current.state.conc; save(); updateTrackers(); };
     concToggle.addEventListener('click', flip);
     concToggle.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
-    $('#concSpell').addEventListener('input', e => { current.state.concSpell = e.target.value; save(); });
+    $('#concSpell').addEventListener('change', e => { current.state.concSpell = e.target.value; save(); });
   }
 
   $('#shortRestBtn').addEventListener('click', () => {
@@ -735,11 +764,13 @@ function showDashboard() {
     current.state.prep[cb.dataset.prep] = cb.checked;
     save();
     renderBuckets();
+    fillConcOptions();
   }));
 
   $('#exportBtn').addEventListener('click', exportCharacter);
   $('#editBtn').addEventListener('click', () => startWizard(current.character, { editing: true }));
   $('#switchBtn').addEventListener('click', () => show(showWelcome));
+  app.querySelectorAll('[data-ability]').forEach(b => b.addEventListener('click', () => openSkills(b.dataset.ability)));
 
   if (t.enabled) {
     $('#addForm').addEventListener('click', () => {
@@ -756,6 +787,47 @@ function showDashboard() {
   updateTrackers();
 }
 
+const profBonus = c => toInt(str(c.stats.find(s => /^prof/i.test(s.label.trim()))?.value).replace('−', '-'), 0);
+
+function openSkills(ability) {
+  const c = current.character;
+  const dlg = $('#skillDialog');
+  const mod = modOf(+c.abilities[ability]);
+  const pb = profBonus(c);
+  const prof = c.saves[ability];
+  const save = mod + (prof ? pb : 0) + c.saveBonus;
+  const saveRow = `<li class="${prof ? 'has' : ''}"><span>Saving throw ${prof ? '<span class="sk prof">Proficient</span>' : ''}</span><b>${signed(save)}</b></li>`;
+  const rows = SKILLS[ability].map(name => {
+    const lvl = c.skills[name];
+    const total = mod + (lvl === 'expert' ? 2 * pb : lvl === 'prof' ? pb : 0);
+    const tag = lvl === 'expert' ? '<span class="sk expert">Expertise</span>' : lvl === 'prof' ? '<span class="sk prof">Proficient</span>' : '';
+    return `<li class="${lvl ? 'has' : ''}"><span>${esc(name)} ${tag}</span><b>${signed(total)}</b></li>`;
+  }).join('');
+  dlg.innerHTML = `
+    <div class="dlghead"><h2>${ability} <span>${abilityMod(+c.abilities[ability])} · ${c.abilities[ability]}</span></h2>
+      <button type="button" class="dlgclose" aria-label="Close">✕</button></div>
+    <ul class="skilllist">${saveRow}</ul>
+    ${rows ? `<h3 class="dlgsub">Skills</h3><ul class="skilllist">${rows}</ul>` : ''}
+    ${pb ? '' : '<p class="refnote">Add a Prof stat in setup to include proficiency.</p>'}`;
+  dlg.querySelector('.dlgclose').addEventListener('click', () => dlg.close());
+  dlg.onclick = e => { if (e.target === dlg) dlg.close(); }; // tap outside to close
+  dlg.showModal();
+}
+
+/** Concentration dropdown: prepared spells (always prepared or ticked today) that need concentration. */
+function fillConcOptions() {
+  const sel = $('#concSpell');
+  if (!sel) return;
+  const { prep, concSpell } = current.state;
+  const names = current.character.spells
+    .filter(sp => (sp.always || prep[sp.name]) && (!sp.dur.trim() || /conc/i.test(sp.dur)))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
+    .map(sp => sp.name);
+  if (concSpell && !names.includes(concSpell)) names.unshift(concSpell); // keep what's already chosen
+  sel.innerHTML = `<option value="">on which spell?</option>${[...new Set(names)].map(n => `<option>${esc(n)}</option>`).join('')}`;
+  sel.value = concSpell;
+}
+
 function updateTrackers() {
   const s = current.state;
   app.querySelectorAll('[data-v]').forEach(el => { el.textContent = trackerGet(el.dataset.v); });
@@ -763,8 +835,7 @@ function updateTrackers() {
   if (sw) {
     sw.classList.toggle('on', s.conc);
     $('#concToggle').setAttribute('aria-checked', String(s.conc));
-    const input = $('#concSpell');
-    if (document.activeElement !== input) input.value = s.concSpell;
+    fillConcOptions();
   }
   $('#shapeBanner')?.classList.toggle('show', s.shifted);
   app.querySelectorAll('[data-prep]').forEach(cb => { cb.checked = !!s.prep[cb.dataset.prep]; });

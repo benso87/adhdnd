@@ -6,6 +6,9 @@
     "subtitle": "Elf (Drow) Druid 6 · Circle of the Moon · Warden · Hermit",
     "hpMax": 45,
     "abilities": { "STR": "10", "DEX": "13", "CON": "15", "INT": "12", "WIS": "17", "CHA": "9" },
+    "saves": { "INT": true, "WIS": true },
+    "saveBonus": 1,
+    "skills": { "Medicine": "prof", "Nature": "prof", "Perception": "prof", "Religion": "prof", "Survival": "prof" },
     "stats": [
       { "label": "AC", "value": "17" },
       { "label": "Speed", "value": "30ft" },
