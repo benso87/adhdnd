@@ -682,6 +682,7 @@ function showDashboard() {
           <span>Concentrating</span>
         </div>
         <select class="concinput" id="concSpell" aria-label="Concentrating on which spell"></select>
+        <input class="concinput" id="concOther" placeholder="type the spell" aria-label="Other spell" hidden>
       </div>` : ''}
     </div>
 
@@ -739,7 +740,20 @@ function showDashboard() {
     };
     concToggle.addEventListener('click', flip);
     concToggle.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
-    $('#concSpell').addEventListener('change', e => { current.state.concSpell = e.target.value; save(); });
+    $('#concSpell').addEventListener('change', e => {
+      if (e.target.value === OTHER) { // scrolls, items, rituals, spells swapped after a rest
+        const other = $('#concOther');
+        other.value = '';
+        other.hidden = false;
+        other.focus();
+        return;
+      }
+      current.state.concSpell = e.target.value;
+      save();
+      fillConcOptions();
+    });
+    $('#concOther').addEventListener('input', e => { current.state.concSpell = e.target.value.trim(); save(); });
+    $('#concOther').addEventListener('change', () => fillConcOptions());
   }
 
   $('#shortRestBtn').addEventListener('click', () => {
@@ -820,6 +834,8 @@ function openSkills(ability) {
   dlg.showModal();
 }
 
+const OTHER = '__other__';
+
 /** Concentration dropdown: prepared spells (always prepared or ticked today) that need concentration. */
 function fillConcOptions() {
   const sel = $('#concSpell');
@@ -830,8 +846,9 @@ function fillConcOptions() {
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
     .map(sp => sp.name);
   if (concSpell && !names.includes(concSpell)) names.unshift(concSpell); // keep what's already chosen
-  sel.innerHTML = `<option value="">on which spell?</option>${[...new Set(names)].map(n => `<option>${esc(n)}</option>`).join('')}`;
+  sel.innerHTML = `<option value="">on which spell?</option>${[...new Set(names)].map(n => `<option>${esc(n)}</option>`).join('')}<option value="${OTHER}">Other…</option>`;
   sel.value = concSpell;
+  $('#concOther').hidden = true;
 }
 
 function updateTrackers() {
@@ -842,6 +859,7 @@ function updateTrackers() {
     sw.classList.toggle('on', s.conc);
     $('#concToggle').setAttribute('aria-checked', String(s.conc));
     $('#concSpell').hidden = !s.conc;
+    if (!s.conc) $('#concOther').hidden = true;
     fillConcOptions();
   }
   $('#shapeBanner')?.classList.toggle('show', s.shifted);
