@@ -656,6 +656,18 @@ function showDashboard() {
   const toPrep = c.spells.filter(s => !s.always);
   const prepLevels = [...new Set(toPrep.map(s => s.level))].sort((a, b) => a - b);
 
+  const hasSlots = c.spellSlots.some(m => m > 0);
+  const conc = c.spells.length ? `
+      <div class="concrow" style="margin-top:10px;">
+        <div class="toggle" id="concToggle" role="switch" tabindex="0" aria-label="Concentrating">
+          <div class="switch" id="concSwitch"></div>
+          <span>Concentrating</span>
+        </div>
+        <select class="concinput" id="concSpell" aria-label="Concentrating on which spell"></select>
+        <input class="concinput" id="concOther" placeholder="type the spell" aria-label="Other spell" hidden>
+      </div>
+      <p class="concnote" id="concNote" hidden>CON save${c.abilities.CON ? ` (${signed(modOf(+c.abilities.CON) + (c.saves.CON ? profBonus(c) : 0) + c.saveBonus)})` : ''}: DC 10 or half the damage, whichever is higher (max DC 30)</p>` : '';
+
   app.innerHTML = `
     <h1>${esc(c.name)}</h1>
     ${c.subtitle ? `<div class="sub">${esc(c.subtitle)}</div>` : '<div class="sub"></div>'}
@@ -673,27 +685,19 @@ function showDashboard() {
       <br><button type="button" id="revertBtn">Revert to normal form</button>
     </div>` : ''}
 
-    <div class="card trackers${c.spellSlots.some(m => m > 0) ? ' split' : ''}">
+    <div class="card trackers${hasSlots ? ' split' : ''}">
       <div class="trackcol">
       <h2>Core Trackers</h2>
       ${trackerRow('HP', 'hp', c.hpMax)}
       ${trackerRow('Temp HP', 'temp', null)}
       ${c.resources.map(r => trackerRow(r.name, `res:${r.id}`, r.max)).join('')}
-      ${c.spells.length ? `
-      <div class="concrow" style="margin-top:10px;">
-        <div class="toggle" id="concToggle" role="switch" tabindex="0" aria-label="Concentrating">
-          <div class="switch" id="concSwitch"></div>
-          <span>Concentrating</span>
-        </div>
-        <select class="concinput" id="concSpell" aria-label="Concentrating on which spell"></select>
-        <input class="concinput" id="concOther" placeholder="type the spell" aria-label="Other spell" hidden>
+      ${hasSlots ? '' : conc}
       </div>
-      <p class="concnote" id="concNote" hidden>CON save${c.abilities.CON ? ` (${signed(modOf(+c.abilities.CON) + (c.saves.CON ? profBonus(c) : 0) + c.saveBonus)})` : ''}: DC 10 or half the damage, whichever is higher (max DC 30)</p>` : ''}
-      </div>
-      ${c.spellSlots.some(m => m > 0) ? `
+      ${hasSlots ? `
       <div class="trackcol slots">
         <h2>Spell Slots</h2>
         ${c.spellSlots.map((m, i) => (m > 0 ? trackerRow(`${LEVEL_LABEL[i + 1]} level`, `slot:${i}`, m) : '')).join('')}
+        ${conc}
       </div>` : ''}
     </div>
 

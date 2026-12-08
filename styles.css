@@ -137,6 +137,8 @@ button{font-family:inherit;}
 .savegrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:8px;}
 @media (max-width:600px){.savegrid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 .concnote{margin:8px 0 0;font-size:11px;line-height:1.5;color:var(--dim);}
-.card.trackers.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;}
-.trackcol.slots{border-left:1px solid var(--line);padding-left:20px;}
-@media (max-width:600px){.card.trackers.split{grid-template-columns:minmax(0,1fr);}.trackcol.slots{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px;}}
+.card.trackers.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;position:relative;padding-right:17px;}
+/* Divider on the page's center line: right padding matches the 4px left border, and 50% of the
+   padding box sits 1.5px right of the card's center, so pull it back. */
+.card.trackers.split::before{content:"";position:absolute;top:14px;bottom:14px;left:calc(50% - 2px);width:1px;background:var(--line);}
+@media (max-width:600px){.card.trackers.split{grid-template-columns:minmax(0,1fr);padding-right:14px;}.card.trackers.split::before{display:none;}.trackcol.slots{border-top:1px solid var(--line);padding-top:12px;margin-top:4px;}}
