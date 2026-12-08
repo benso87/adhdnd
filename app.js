@@ -669,12 +669,12 @@ function showDashboard() {
       <br><button type="button" id="revertBtn">Revert to normal form</button>
     </div>` : ''}
 
-    <div class="card">
+    <div class="card trackers${c.spellSlots.some(m => m > 0) ? ' split' : ''}">
+      <div class="trackcol">
       <h2>Core Trackers</h2>
       ${trackerRow('HP', 'hp', c.hpMax)}
       ${trackerRow('Temp HP', 'temp', null)}
       ${c.resources.map(r => trackerRow(r.name, `res:${r.id}`, r.max)).join('')}
-      ${c.spellSlots.map((m, i) => (m > 0 ? trackerRow(`Lvl ${i + 1} Slots`, `slot:${i}`, m) : '')).join('')}
       ${c.spells.length ? `
       <div class="concrow" style="margin-top:10px;">
         <div class="toggle" id="concToggle" role="switch" tabindex="0" aria-label="Concentrating">
@@ -685,6 +685,12 @@ function showDashboard() {
         <input class="concinput" id="concOther" placeholder="type the spell" aria-label="Other spell" hidden>
       </div>
       <p class="concnote" id="concNote" hidden>CON save${c.abilities.CON ? ` (${signed(modOf(+c.abilities.CON) + (c.saves.CON ? profBonus(c) : 0) + c.saveBonus)})` : ''}: DC 10 or half the damage, whichever is higher (max DC 30)</p>` : ''}
+      </div>
+      ${c.spellSlots.some(m => m > 0) ? `
+      <div class="trackcol slots">
+        <h2>Spell Slots</h2>
+        ${c.spellSlots.map((m, i) => (m > 0 ? trackerRow(`${LEVEL_LABEL[i + 1]} level`, `slot:${i}`, m) : '')).join('')}
+      </div>` : ''}
     </div>
 
     ${toPrep.length ? `
