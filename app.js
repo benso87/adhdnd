@@ -488,18 +488,21 @@ function renderWizard() {
   const { draft, step, editing } = wiz;
   const S = STEPS[step];
   const last = step === STEPS.length - 1;
+  const nav = `
+    <div class="wiznav">
+      <button type="button" class="btn" data-wiz="back">${step === 0 ? 'Cancel' : '← Back'}</button>
+      <button type="button" class="btn primary" data-wiz="next">${last ? (editing ? 'Save changes' : 'Finish') : 'Next →'}</button>
+    </div>`;
   app.innerHTML = `
     <nav class="steps" aria-label="Setup steps">${STEPS.map((s, i) =>
       `<button type="button" data-step="${i}" class="${i === step ? 'on' : i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''}>${i + 1}. ${esc(s.title)}</button>`).join('')}</nav>
     <h1>${esc(S.title)}</h1>
     <div class="sub">${esc(S.intro)}</div>
+    ${nav}
     ${wiz.note && step === 0 ? `<div class="msg">${esc(wiz.note)}</div>` : ''}
     <div class="card plain wizbody" id="wizBody">${S.body(draft)}</div>
     <div class="msg err" id="wizErr" role="alert" hidden></div>
-    <div class="wiznav">
-      <button type="button" class="btn" id="wizBack">${step === 0 ? 'Cancel' : '← Back'}</button>
-      <button type="button" class="btn primary" id="wizNext">${last ? (editing ? 'Save changes' : 'Finish') : 'Next →'}</button>
-    </div>`;
+    ${nav}`;
 
   const body = $('#wizBody');
   const rerenderBody = () => { body.innerHTML = STEPS[wiz.step].body(wiz.draft); };
@@ -544,14 +547,15 @@ function renderWizard() {
   };
 
   app.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => go(+b.dataset.step)));
-  $('#wizNext').addEventListener('click', () => (last ? finishWizard() : go(step + 1)));
-  $('#wizBack').addEventListener('click', () => {
+  const next = () => (last ? finishWizard() : go(step + 1));
+  const back = () => {
     if (step > 0) return go(step - 1);
     if (editing) { wiz = null; return show(showDashboard); }
     if (draft.name.trim() && !confirm('Discard this character setup?')) return;
     wiz = null;
     show(showWelcome);
-  });
+  };
+  app.querySelectorAll('[data-wiz]').forEach(b => b.addEventListener('click', b.dataset.wiz === 'next' ? next : back));
 }
 
 function finishWizard() {
@@ -669,12 +673,12 @@ function showDashboard() {
       <br><button type="button" id="revertBtn">Revert to normal form</button>
     </div>` : ''}
 
-    <div class="card">
+    <div class="card trackers${c.spellSlots.some(m => m > 0) ? ' split' : ''}">
+      <div class="trackcol">
       <h2>Core Trackers</h2>
       ${trackerRow('HP', 'hp', c.hpMax)}
       ${trackerRow('Temp HP', 'temp', null)}
       ${c.resources.map(r => trackerRow(r.name, `res:${r.id}`, r.max)).join('')}
-      ${c.spellSlots.map((m, i) => (m > 0 ? trackerRow(`Lvl ${i + 1} Slots`, `slot:${i}`, m) : '')).join('')}
       ${c.spells.length ? `
       <div class="concrow" style="margin-top:10px;">
         <div class="toggle" id="concToggle" role="switch" tabindex="0" aria-label="Concentrating">
@@ -685,6 +689,12 @@ function showDashboard() {
         <input class="concinput" id="concOther" placeholder="type the spell" aria-label="Other spell" hidden>
       </div>
       <p class="concnote" id="concNote" hidden>CON save${c.abilities.CON ? ` (${signed(modOf(+c.abilities.CON) + (c.saves.CON ? profBonus(c) : 0) + c.saveBonus)})` : ''}: DC 10 or half the damage, whichever is higher (max DC 30)</p>` : ''}
+      </div>
+      ${c.spellSlots.some(m => m > 0) ? `
+      <div class="trackcol slots">
+        <h2>Spell Slots</h2>
+        ${c.spellSlots.map((m, i) => (m > 0 ? trackerRow(`${LEVEL_LABEL[i + 1]} level`, `slot:${i}`, m) : '')).join('')}
+      </div>` : ''}
     </div>
 
     ${toPrep.length ? `
