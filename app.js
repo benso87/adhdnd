@@ -488,18 +488,21 @@ function renderWizard() {
   const { draft, step, editing } = wiz;
   const S = STEPS[step];
   const last = step === STEPS.length - 1;
+  const nav = `
+    <div class="wiznav">
+      <button type="button" class="btn" data-wiz="back">${step === 0 ? 'Cancel' : '← Back'}</button>
+      <button type="button" class="btn primary" data-wiz="next">${last ? (editing ? 'Save changes' : 'Finish') : 'Next →'}</button>
+    </div>`;
   app.innerHTML = `
     <nav class="steps" aria-label="Setup steps">${STEPS.map((s, i) =>
       `<button type="button" data-step="${i}" class="${i === step ? 'on' : i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''}>${i + 1}. ${esc(s.title)}</button>`).join('')}</nav>
     <h1>${esc(S.title)}</h1>
     <div class="sub">${esc(S.intro)}</div>
+    ${nav}
     ${wiz.note && step === 0 ? `<div class="msg">${esc(wiz.note)}</div>` : ''}
     <div class="card plain wizbody" id="wizBody">${S.body(draft)}</div>
     <div class="msg err" id="wizErr" role="alert" hidden></div>
-    <div class="wiznav">
-      <button type="button" class="btn" id="wizBack">${step === 0 ? 'Cancel' : '← Back'}</button>
-      <button type="button" class="btn primary" id="wizNext">${last ? (editing ? 'Save changes' : 'Finish') : 'Next →'}</button>
-    </div>`;
+    ${nav}`;
 
   const body = $('#wizBody');
   const rerenderBody = () => { body.innerHTML = STEPS[wiz.step].body(wiz.draft); };
@@ -544,14 +547,15 @@ function renderWizard() {
   };
 
   app.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => go(+b.dataset.step)));
-  $('#wizNext').addEventListener('click', () => (last ? finishWizard() : go(step + 1)));
-  $('#wizBack').addEventListener('click', () => {
+  const next = () => (last ? finishWizard() : go(step + 1));
+  const back = () => {
     if (step > 0) return go(step - 1);
     if (editing) { wiz = null; return show(showDashboard); }
     if (draft.name.trim() && !confirm('Discard this character setup?')) return;
     wiz = null;
     show(showWelcome);
-  });
+  };
+  app.querySelectorAll('[data-wiz]').forEach(b => b.addEventListener('click', b.dataset.wiz === 'next' ? next : back));
 }
 
 function finishWizard() {
