@@ -683,7 +683,8 @@ function showDashboard() {
         </div>
         <select class="concinput" id="concSpell" aria-label="Concentrating on which spell"></select>
         <input class="concinput" id="concOther" placeholder="type the spell" aria-label="Other spell" hidden>
-      </div>` : ''}
+      </div>
+      <p class="concnote" id="concNote" hidden>Take damage? Make a CON save${c.abilities.CON ? ` (${signed(modOf(+c.abilities.CON) + (c.saves.CON ? profBonus(c) : 0) + c.saveBonus)})` : ''}: DC 10 or half the damage, whichever is higher (max DC 30). Fail and concentration ends. It also ends if you're Incapacitated or cast another concentration spell.</p>` : ''}
     </div>
 
     ${toPrep.length ? `
@@ -859,6 +860,7 @@ function updateTrackers() {
     sw.classList.toggle('on', s.conc);
     $('#concToggle').setAttribute('aria-checked', String(s.conc));
     $('#concSpell').hidden = !s.conc;
+    $('#concNote').hidden = !s.conc;
     if (!s.conc) $('#concOther').hidden = true;
     fillConcOptions();
   }

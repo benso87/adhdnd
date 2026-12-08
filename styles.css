@@ -136,3 +136,4 @@ button{font-family:inherit;}
 .dlgsub{margin:4px 14px 0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);}
 .savegrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:8px;}
 @media (max-width:600px){.savegrid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+.concnote{margin:8px 0 0;font-size:11px;line-height:1.5;color:var(--dim);}
